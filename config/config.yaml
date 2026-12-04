@@ -1,0 +1,75 @@
+# Configuration of the ESGF metadata harvest. Behaviour of each service as observed on 2026-12-04 (README.md).
+
+# Date of the harvest (directory harvests/<date>/); override with `snakemake --config date=YYYY-MM-DD`.
+date: null
+
+indices:
+  # Old ESGF search API; shards: NCI's own index and copies of those of CEDA, DKRZ, IPSL, LiU, NOAA.
+  nci:
+    url: https://esgf.nci.org.au/esg-search/search
+    supports_fields: true
+    supports_replica_filter: true
+    workers: 3
+  # Old ESGF search API, same content as NCI (fallback).
+  liu:
+    url: https://esg-dn1.nsc.liu.se/esg-search/search
+    supports_fields: true
+    supports_replica_filter: true
+    workers: 2
+  # US index (ESGF-NG) behind its ESGF-search-compatible bridge: no `fields`, `replica` ignored.
+  us:
+    url: https://esgf-node.ornl.gov/esgf-1-5-bridge
+    supports_fields: false
+    supports_replica_filter: false
+    # offset must be <= 9999: one page of 10,000 per slice
+    max_slice: 10000
+    # rate limited (HTTP 429 from the Globus Search service behind the bridge)
+    min_interval: 2.0
+    workers: 2
+
+# Records per slice, unless set per index (offsets stay below this); slices are split by the facets listed for each project and type.
+max_slice: 50000
+
+projects:
+  cmip5:
+    # Same filter as the CCKG snapshot of 2024-09-18 (minus replica=false and latest=true: here every record).
+    query: {project: CMIP5, experiment: [historical, rcp26, rcp45, rcp60, rcp85]}
+    indices: [nci, us]
+    split:
+      Dataset: [experiment, institute, time_frequency]
+      File: [experiment, institute, model, time_frequency, realm, cmor_table, ensemble, variable]
+    files: true
+  cordex-cmip5:
+    # Same filter as the CCKG snapshot of 2025-05-08 (idem).
+    query: {project: CORDEX, experiment: [historical, rcp26, rcp45, rcp85]}
+    indices: [nci]
+    split:
+      Dataset: [experiment, domain, institute, time_frequency]
+      File: [experiment, domain, institute, driving_model, time_frequency, rcm_name, ensemble, variable]
+    files: true
+
+# Fields kept for file records (requested with `fields=` where supported, else projected after the fact).
+file_fields: [id, dataset_id, instance_id, master_id, title, version, size, checksum, checksum_type, tracking_id,
+              url, data_node, index_node, replica, latest, retracted, timestamp, _timestamp, variable]
+
+# The CCKG snapshots, imported as the first harvests (dataset records only).
+snapshots:
+  - project: cmip5
+    date: "2024-09-18"
+    index: ceda
+    index_url: https://esgf.ceda.ac.uk/esg-search/search/
+    query: "type=Dataset&replica=false&latest=true&project=CMIP5&experiment=historical,rcp26,rcp45,rcp60,rcp85"
+    zenodo: 23363413
+    file: cmip5.json.gz
+  - project: cordex-cmip5
+    date: "2025-05-08"
+    index: ceda
+    index_url: https://esgf.ceda.ac.uk/esg-search/search/
+    query: "type=Dataset&replica=false&latest=true&project=CORDEX&experiment=historical,rcp26,rcp45,rcp85"
+    zenodo: 23477951
+    file: cordex-cmip5.tar.gz
+
+# Availability probes: files tried per data node (from distinct dataset versions) (ranged GET of one byte of the HTTPServer URL).
+probes:
+  per_data_node: 10
+  timeout: 60

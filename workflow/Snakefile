@@ -1,0 +1,95 @@
+# ESGF metadata harvest. Run from the repository root:
+#
+#   snakemake -s workflow/Snakefile --config date=2026-12-04 --cores 4
+#
+# Targets: `all` (snapshots, harvests of `date`, probes, ledgers), `datasets`, `files`, `snapshots`, `ledgers`.
+# Harvests are resumable: a rerun skips the slices already written (harvests/<date>/.../parts/).
+
+import datetime
+
+configfile: "config/config.yaml"
+
+DATE = str(config.get("date") or datetime.date.today().isoformat())
+PROJECTS = list(config["projects"])
+SNAPSHOTS = {s["project"]: s for s in config["snapshots"]}
+
+
+def dataset_harvests(project):
+    return [f"harvests/{DATE}/{project}/{i}/datasets/summary.json" for i in config["projects"][project]["indices"]]
+
+
+def file_harvests(project):
+    p = config["projects"][project]
+    return [f"harvests/{DATE}/{project}/{i}/files/summary.json" for i in p["indices"]] if p.get("files") else []
+
+
+def snapshot_harvests(project):
+    s = SNAPSHOTS.get(project)
+    return [f"harvests/{s['date']}/{project}/{s['index']}/datasets/summary.json"] if s else []
+
+
+rule all:
+    input:
+        [snapshot_harvests(p) for p in PROJECTS],
+        [dataset_harvests(p) + file_harvests(p) for p in PROJECTS],
+        expand("probes/{date}/{project}.summary.json", date=DATE, project=PROJECTS),
+        expand("ledger/{project}.summary.json", project=PROJECTS),
+
+
+rule datasets:
+    input: [dataset_harvests(p) for p in PROJECTS]
+
+
+rule files:
+    input: [file_harvests(p) for p in PROJECTS]
+
+
+rule snapshots:
+    input: [snapshot_harvests(p) for p in PROJECTS]
+
+
+rule ledgers:
+    input: expand("ledger/{project}.summary.json", project=PROJECTS)
+
+
+rule import_snapshot:
+    output: "harvests/{date}/{project}/{index}/datasets/summary.json"
+    wildcard_constraints: index="ceda"
+    log: "logs/{date}-{project}-{index}-snapshot.log"
+    shell: "python -m harvester.snapshots --project {wildcards.project} --out $(dirname {output}) > {log} 2>&1"
+
+
+rule harvest_datasets:
+    output: "harvests/{date}/{project}/{index}/datasets/summary.json"
+    wildcard_constraints: index="nci|liu|us"
+    log: "logs/{date}-{project}-{index}-datasets.log"
+    shell:
+        "python -m harvester.harvest --project {wildcards.project} --index {wildcards.index} --type Dataset"
+        " --out $(dirname {output}) > {log} 2>&1"
+
+
+rule harvest_files:
+    input: "harvests/{date}/{project}/{index}/datasets/summary.json"
+    output: "harvests/{date}/{project}/{index}/files/summary.json"
+    log: "logs/{date}-{project}-{index}-files.log"
+    shell:
+        "python -m harvester.harvest --project {wildcards.project} --index {wildcards.index} --type File"
+        " --out $(dirname {output}) > {log} 2>&1"
+
+
+rule probes:
+    input: lambda w: dataset_harvests(w.project)
+    output: jsonl="probes/{date}/{project}.jsonl", summary="probes/{date}/{project}.summary.json"
+    log: "logs/{date}-{project}-probes.log"
+    shell:
+        "python -m harvester.probes --project {wildcards.project} --date {wildcards.date} --out {output.jsonl}"
+        " > {log} 2>&1"
+
+
+# The ledger reads every harvest of the project found under harvests/ (all dates), the files included.
+rule ledger:
+    input:
+        lambda w: snapshot_harvests(w.project) + dataset_harvests(w.project) + file_harvests(w.project)
+    output: ledger="ledger/{project}.jsonl.gz", summary="ledger/{project}.summary.json"
+    log: "logs/ledger-{project}.log"
+    shell: "python -m harvester.ledger --project {wildcards.project} --out {output.ledger} > {log} 2>&1"

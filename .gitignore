@@ -3,3 +3,6 @@ harvests/
 __pycache__/
 *.pyc
 logs/
+downloads/
+ledger/
+probes/
