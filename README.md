@@ -81,13 +81,41 @@ common form; the raw records are kept as well.
   partitioned by project and first-seen harvest, so that unchanged partitions carry over between Zenodo versions),
   the harvest summaries, the availability probes.
 
+## File manifests: what they are for, and their cost (2026-12-04)
+
+The value of a file list is not its download URLs, which rot (hosts move, e.g. IPSL; nodes stop serving, e.g. DKRZ
+for CMIP5, CINECA), but the **identity of the files**: name, size, checksum and tracking id tell which files make a
+dataset version, wherever a copy is (another data node, the CEDA archive, an institutional mirror, a user's disk).
+
+- An index and a data node are separate services: a dataset can leave the index while its node still serves it
+  (the Thai CORDEX node, 1,176 datasets delisted, still serves files; the CMIP5 nodes indexed by LLNL, DIAS, NASA,
+  CCCma, still serve), and a listed dataset can be on a node that no longer serves. Without the file names there is
+  not even a URL to try.
+- **CMIP5 and most of CORDEX-CMIP5 have no PIDs**: their tracking ids are bare UUIDs (a few recent CORDEX-CMIP5 files
+  have handles, `hdl:21.14103/...`, 268 of a sample of 10,000), so once the old indices go, the manifest is the only
+  public record of their files. **CMIP6 and CORDEX-CMIP6 have handles** for datasets and files (`hdl:21.14100/...`),
+  whose records (name, size, checksum, URLs, and the unpublication of the file) persist in the Handle System: a
+  manifest would repeat them.
+- **Cost, measured**: 10,000 file records per request in about 7 s from NCI, about 84 bytes per file compressed. The
+  7.3 million files of the CMIP5 and CORDEX-CMIP5 datasets: a few hours (split by facets to keep the offsets low),
+  about 600 MB, once (versions are immutable). Not in the KG.
+
+**Proposal:** file manifests for CMIP5 and CORDEX-CMIP5 only, harvested once, now, while the old indices answer;
+for CMIP6 and CORDEX-CMIP6 the dataset level with the dataset PID (files resolvable through the handles); download
+availability measured by probing a few files per data node at each harvest, not per file. To be confirmed.
+
+## Decisions
+
+- **Zenodo**: a new record for this resource (M. Ceriani, 2026-12-04); the two CCKG snapshots are included as its
+  first harvests.
+- **Licences** (M. Ceriani, 2026-12-04): code under the MIT licence (`LICENSE`); the harvested metadata under
+  CC BY 4.0, as the CCKG.
+
 ## Open decisions
 
 1. **Scope of CMIP6 and CORDEX-CMIP6 in the harvest** (and, separately, in the KG): all of the projects or the
    experiments of the KG (historical and scenarios). The dataset level is cheap either way; the file manifest is not
    (tens of millions of files for CMIP6).
-2. **Zenodo**: a new record (concept) for this resource, with the two CCKG snapshots included as its first harvests;
-   or new versions of the existing snapshot records.
-3. **Licences**: code (e.g. MIT) and data (CC BY 4.0, as the KG, or CC0).
-4. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
-5. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`.
+2. **File manifests**: the proposal above.
+3. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
+4. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`.
