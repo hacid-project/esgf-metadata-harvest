@@ -1,0 +1,5 @@
+harvests/
+.snakemake/
+__pycache__/
+*.pyc
+logs/
