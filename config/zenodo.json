@@ -1,0 +1,20 @@
+{
+  "title": "ESGF metadata harvest: CMIP5 and CORDEX-CMIP5 dataset and file records",
+  "upload_type": "dataset",
+  "creators": [
+    {
+      "name": "Ceriani, Miguel",
+      "affiliation": "Institute of Cognitive Sciences and Technologies, National Research Council of Italy (CNR-ISTC)",
+      "orcid": "0000-0002-5074-2112"
+    }
+  ],
+  "description": "<p>Dataset and file records of CMIP5 and CORDEX-CMIP5 (historical and RCP experiments) as published by the search services of the Earth System Grid Federation (ESGF), harvested at several dates, with a ledger of every dataset version seen (when and where it was listed, original or replica, latest, retracted) and probes of the availability of the files on each data node.</p><p>ESGF is moving to a new generation of its infrastructure and the index nodes of the old federation are being switched off: these records preserve what the indices listed, the file records in particular (name, size, checksum, tracking id, access URLs), since CMIP5 and most CORDEX-CMIP5 files have no persistent identifiers. The first harvests are the snapshots taken for the Climate Change Knowledge Graph (CCKG) through the index node of CEDA (2024 and 2025). Each new version of this record adds the harvests of a date and rebuilds the ledgers; the files of earlier harvests are unchanged.</p><p>See README.md for the scope, the files and their format. Used as the ESGF input of the <a href=\"https://w3id.org/climate-change-kg\">Climate Change Knowledge Graph</a>.</p>",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "keywords": ["ESGF", "CMIP5", "CORDEX", "climate projections", "metadata", "file manifest", "data provenance", "Climate Change Knowledge Graph"],
+  "related_identifiers": [
+    {"identifier": "10.5281/zenodo.23363413", "relation": "isDerivedFrom", "resource_type": "dataset"},
+    {"identifier": "10.5281/zenodo.23477951", "relation": "isDerivedFrom", "resource_type": "dataset"}
+  ],
+  "language": "eng"
+}

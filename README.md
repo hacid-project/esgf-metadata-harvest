@@ -7,8 +7,9 @@ where and when. Each release is archived on Zenodo; a release is the input of th
 
 **Status (2026-12-04): first version.** The harvester (dataset and file records, ESGF search API of the old
 federation and of the US index), the import of the CCKG snapshots, the availability probes and the ledger are
-implemented, with a Snakemake workflow; the first harvest (2026-12-04) is being run. Not yet: the CEDA STAC adapter
-(CMIP6, CORDEX-CMIP6), incremental file harvests, the release on Zenodo. The analysis that motivates it (state of the
+implemented, with a Snakemake workflow, the assembly of a release and its upload to a Zenodo draft (see Running).
+A test harvest was run on 2026-12-04 (figures below; not published: the first release is to be harvested from
+scratch by M. Ceriani). Not yet: the CEDA STAC adapter (CMIP6, CORDEX-CMIP6), incremental file harvests. The analysis that motivates it (state of the
 ESGF indices on 2026-12-04, what is left of the CCKG snapshots) is in the paper repository,
 `notes/esgf-sources/README.md`.
 
@@ -109,8 +110,42 @@ bridge are spaced (2 s) and retried with a long backoff on 429.
   `copies` (per data node: original or replica, first and last seen, indices), `files_in_manifest`,
   `file_data_nodes`, and all the `observations` (harvest, index, data node, replica, latest, retracted, size, number
   of files).
-- Release content (to do): the ledgers, the file manifests (partitioned by project and first-seen harvest, so that
-  unchanged partitions carry over between Zenodo versions), the harvest summaries, the probes.
+- `release/<date>/` (made by `harvester/release.py`): the files to deposit, flat, named after their harvest
+  (`harvest_<date>_<project>_<index>_{datasets,files}.{jsonl.gz,summary.json}`, `probes_<date>_<project>.*`,
+  `ledger_<project>.*`), a `README.md` for the record (from `harvester/release_readme.md`, with the tables of the
+  harvests, probes and ledgers), `md5sums.txt`, and `FILES` (the list to upload). A later release, as a new version of
+  the Zenodo record, keeps the files of the earlier harvests unchanged, adds those of its own and replaces the
+  ledgers.
+
+## Running
+
+Requirements: Python ≥ 3.10 and `pip install -r requirements.txt`; network access to the indices, the data nodes
+(probes) and zenodo.org; about 2 GB of disk (the slices are kept until the end, under `parts/`).
+
+```bash
+snakemake -s workflow/Snakefile --config date=$(date -I) --cores 4 release
+```
+
+This imports the two CCKG snapshots from Zenodo, harvests the datasets and then the files of each project from each
+index, probes the data nodes, builds the ledgers and assembles `release/<date>/`. Durations in the test of
+2026-12-04: datasets a few minutes; files about 20 minutes for CMIP5 at NCI, 1 hour for CORDEX-CMIP5 at NCI, 2 hours
+for CMIP5 at the US index (rate limited); probes 10 minutes per project. An interrupted harvest resumes where it
+stopped (rerun the same command, same `date`); a slice that keeps failing stops its harvest with the list of the
+failed slices. Check in each `summary.json` that `incomplete_slices` is empty (a slice whose count changed while it
+was paged), and in the logs (`logs/`) the warnings.
+
+Upload (a draft only; the script never publishes):
+
+```bash
+export ZENODO_TOKEN=...   # personal token with the deposit:write scope
+python -m harvester.zenodo --release release/<date> --version <date>
+```
+
+then review the draft (metadata from `config/zenodo.json`, `version` = the date) and publish it in the web
+interface. Later releases: `--new-version-of <record id>`; an interrupted upload: `--draft <deposition id>` (files
+already uploaded with the same checksum are skipped). `--sandbox` uses sandbox.zenodo.org (with a token of the
+sandbox). The uploader follows Zenodo's deposit API but was not tested against it (the sandbox credentials available
+when it was written allowed reading only).
 
 ## File manifests: what they are for, and their cost (2026-12-04)
 
@@ -136,16 +171,19 @@ the old indices answer (originals and replicas, all versions: 8.9 million record
 CORDEX-CMIP6 the dataset level with the dataset PID (files resolvable through the handles); download availability
 measured by probing a few files per data node at each harvest, not per file.
 
-## First harvest (2026-12-04)
+## Test harvest (2026-12-04, not published)
 
-Scope: the experiments of the CCKG (CMIP5: historical, rcp26, rcp45, rcp60, rcp85; CORDEX: historical, rcp26,
+For reference when checking a new harvest. Scope: the experiments of the CCKG (CMIP5: historical, rcp26, rcp45, rcp60, rcp85; CORDEX: historical, rcp26,
 rcp45, rcp85), all records (originals and replicas, all versions).
 
 | Harvest | Index | Datasets | Files |
 |:--|:--|--:|--:|
-| CMIP5 | NCI | 14,971 | 1,920,321 (running) |
-| CMIP5 | US index | 12,509 | 1,679,513 (running) |
-| CORDEX-CMIP5 | NCI | 151,884 | 5,305,476 (to run) |
+| CMIP5 | NCI | 14,971 | 1,920,321 |
+| CMIP5 | US index | 12,509 | 1,679,513 (at planning) |
+| CORDEX-CMIP5 | NCI | 151,884 | 5,305,476 (at planning) |
+
+Files at NCI against the `number_of_files` of the dataset records (CMIP5): equal for 14,949 of 14,971 datasets; 20
+datasets have no file records, 2 have files but `number_of_files` 0.
 
 Ledgers (with the snapshots): CMIP5 10,707 dataset versions (6,445 from the snapshot, all still listed with their
 originals; 4,262 first seen, among which the latest versions, listed only as replicas, of 1,318 datasets not in the
@@ -155,7 +193,7 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
 ## Decisions
 
 - **Zenodo**: a new record for this resource (M. Ceriani, 2026-12-04); the two CCKG snapshots are included as its
-  first harvests.
+  first harvests. The first release is harvested from scratch and published by M. Ceriani (2026-12-04).
 - **Licences** (M. Ceriani, 2026-12-04): code under the MIT licence (`LICENSE`); the harvested metadata under
   CC BY 4.0, as the CCKG.
 
@@ -166,5 +204,8 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
    (tens of millions of files for CMIP6).
 2. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
 3. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`.
-4. **Where the harvests are kept until the Zenodo release**: they are not in git (about 1 GB with the file
-   records), and the machine of the first harvest is temporary.
+4. **Access to the code**: the repository is private, while the Zenodo record and its README name it as the code
+   that built the data (make it public, or deposit the code with the release, e.g. through Zenodo's GitHub
+   integration).
+5. **Creators of the Zenodo record** (`config/zenodo.json`): M. Ceriani only, as a draft; the CCKG snapshot records
+   name CEDA as creator. Funding (HACID) not filled in.

@@ -93,3 +93,10 @@ rule ledger:
     output: ledger="ledger/{project}.jsonl.gz", summary="ledger/{project}.summary.json"
     log: "logs/ledger-{project}.log"
     shell: "python -m harvester.ledger --project {wildcards.project} --out {output.ledger} > {log} 2>&1"
+
+
+# The files to deposit on Zenodo (flat, with README.md and md5sums.txt); upload with harvester.zenodo (draft only).
+rule release:
+    input: rules.all.input
+    output: directory(f"release/{DATE}")
+    shell: "python -m harvester.release --version {DATE} --out {output}"

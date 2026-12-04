@@ -1,6 +1,7 @@
 """Availability probes: for each data node listed in a harvest of a project, a few dataset versions are drawn
-(seeded by the harvest date, so a probe can be repeated), one file of each is looked up through the index that
-listed it, and its HTTPServer URL is tried with a ranged GET of one byte. A node serves if one probe gets 200/206.
+(seeded by the project, the harvest date and the node, so a probe can be repeated), one file of each is looked up through the index that
+listed it, and its HTTPServer URL is tried with a ranged GET of one byte. A node is serving if at least 80% of its
+probes get 200 or 206, partly serving if some do.
 
     python -m harvester.probes --config config/config.yaml --project cmip5 --date 2026-12-04 \
         --harvests harvests --out probes/2026-12-04/cmip5.jsonl
@@ -59,12 +60,12 @@ def run(cfg: dict, project: str, date: str, root: str, out: str) -> dict:
             for line in f:
                 r = json.loads(line)
                 by_node[r["data_node"]].append((r.get("latest") is not False, r["id"], index))
-    rng = random.Random(f"{project}/{date}")
     indices = {}
 
     def probe_node(node):
         cands = sorted(set(by_node[node]))
         latest = [c for c in cands if c[0]] or cands
+        rng = random.Random(f"{project}/{date}/{node}")  # per node: repeatable whatever the thread order
         picks = rng.sample(latest, min(per_node, len(latest)))
         results = []
         for _, dsid, index in picks:
@@ -101,9 +102,16 @@ def run(cfg: dict, project: str, date: str, root: str, out: str) -> dict:
         rs = [r for r in allres if r["data_node"] == n]
         nodesum[n] = {"datasets_listed": len(by_node[n]), "probes": len(rs), "serving": sum(r["serves"] for r in rs),
                       "statuses": sorted({str(r.get("status") or r.get("error", ""))[:60] for r in rs})}
-    summary = {"project": project, "harvest": date, "per_data_node": per_node, "data_nodes": nodesum,
-               "serving_nodes": sorted(n for n, s in nodesum.items() if s["serving"]),
-               "not_serving_nodes": sorted(n for n, s in nodesum.items() if not s["serving"])}
+    def cls(s):
+        if s["probes"] and s["serving"] >= 0.8 * s["probes"]:
+            return "serving"
+        return "partly_serving" if s["serving"] else "not_serving"
+
+    summary = {"project": project, "harvest": date, "per_data_node": per_node,
+               "classes": "serving: at least 80% of the probes got 200/206; partly: some; not: none",
+               "data_nodes": nodesum,
+               **{f"{c}_nodes": sorted(n for n, s in nodesum.items() if cls(s) == c)
+                  for c in ("serving", "partly_serving", "not_serving")}}
     json.dump(summary, open(out.replace(".jsonl", "") + ".summary.json", "w"), indent=1)
     return summary
 
