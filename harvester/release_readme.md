@@ -47,7 +47,7 @@ All JSON Lines files are gzip-compressed, one JSON object per line, UTF-8.
 
 ## Harvests
 
-| Date | Project | Index | Records | Count | Snapshot | Incomplete slices |
+| Date | Project | Index | Type | Records | Snapshot | Incomplete slices |
 |:--|:--|:--|:--|--:|:--|--:|
 {{harvests}}
 

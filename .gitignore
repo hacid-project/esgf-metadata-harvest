@@ -1,8 +1,9 @@
-harvests/
+*.pyc
 .snakemake/
 __pycache__/
-*.pyc
-logs/
 downloads/
+harvests/
 ledger/
+logs/
 probes/
+release/

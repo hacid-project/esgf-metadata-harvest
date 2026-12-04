@@ -183,8 +183,13 @@ rcp45, rcp85), all records (originals and replicas, all versions).
 | Harvest | Index | Datasets | Files |
 |:--|:--|--:|--:|
 | CMIP5 | NCI | 14,971 | 1,920,321 |
-| CMIP5 | US index | 12,509 | 1,679,513 (at planning) |
-| CORDEX-CMIP5 | NCI | 151,884 | 5,305,476 (at planning) |
+| CMIP5 | US index | 12,509 | 1,679,513 |
+| CORDEX-CMIP5 | NCI | 151,884 | 5,305,476 (27 slices retried, see Behaviour of the services) |
+
+All slices complete. Ledgers with the files: of the snapshot versions still listed, all but 3 CMIP5 and 1 CORDEX-CMIP5
+(retracted) have file records; the listed versions without file records are mostly retracted (CORDEX-CMIP5 3,947,
+all retracted; CMIP5 109, 20 retracted). Test release (`release/2026-12-04`): 29 files, 911 MB (CORDEX-CMIP5 files
+558 MB, CMIP5 files 160 MB at NCI and 189 MB at the US index).
 
 Files at NCI against the `number_of_files` of the dataset records (CMIP5): equal for 14,949 of 14,971 datasets; 20
 datasets have no file records, 2 have files but `number_of_files` 0.
