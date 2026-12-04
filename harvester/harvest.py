@@ -38,11 +38,11 @@ def make_index(name: str, cfg: dict) -> Index:
     c = cfg["indices"][name]
     return Index(name=name, url=c["url"], supports_fields=c.get("supports_fields", True),
                  supports_replica_filter=c.get("supports_replica_filter", True),
-                 min_interval=c.get("min_interval", 0.0))
+                 min_interval=c.get("min_interval", 0.0), require_shards=c.get("require_shards", True))
 
 
 def harvest(cfg: dict, project: str, index_name: str, rtype: str, out: str, max_slice: int | None = None,
-            extra: dict | None = None) -> dict:
+            extra: dict | None = None, accept_incomplete: bool = False) -> dict:
     pcfg = cfg["projects"][project]
     index = make_index(index_name, cfg)
     workers = cfg["indices"][index_name].get("workers", 2)
@@ -69,7 +69,10 @@ def harvest(cfg: dict, project: str, index_name: str, rtype: str, out: str, max_
     def run(s):
         path = os.path.join(parts, s["key"])
         if os.path.exists(path + ".json"):
-            return json.load(open(path + ".json"))
+            done = json.load(open(path + ".json"))
+            if done["complete"] or accept_incomplete:
+                return done
+            log.info("retrying the incomplete slice %s", s["query"])
         t0 = dt.datetime.now(dt.timezone.utc)
         docs, report = fetch_slice(index, s["query"], fields, project_doc)
         with gzip.open(path + ".jsonl.gz.tmp", "wt", encoding="utf-8") as f:
@@ -97,6 +100,10 @@ def harvest(cfg: dict, project: str, index_name: str, rtype: str, out: str, max_
                 failed.append({"query": s["query"], "error": str(e)})
     if failed:
         raise SystemExit(f"{len(failed)} slices failed; rerun to resume: {failed[:3]}")
+    incomplete = [r["query"] for r in reports.values() if not r["complete"]]
+    if incomplete and not accept_incomplete:
+        raise SystemExit(f"{len(incomplete)} slices incomplete (rerun to retry them, or pass --accept-incomplete):"
+                         f" {incomplete[:3]}")
 
     # gzip members concatenate into one valid gzip stream
     records = os.path.join(out, "records.jsonl.gz")
@@ -129,13 +136,15 @@ def main(argv=None):
     ap.add_argument("--type", choices=["Dataset", "File"], required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-slice", type=int)
+    ap.add_argument("--accept-incomplete", action="store_true",
+                    help="write the records even if some slices stay incomplete (listed in summary.json)")
     ap.add_argument("--filter", action="append", default=[], metavar="FACET=VALUE",
                     help="extra filter (for tests), e.g. --filter institute=MOHC")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = yaml.safe_load(open(a.config))
     extra = dict(f.split("=", 1) for f in a.filter)
-    harvest(cfg, a.project, a.index, a.type, a.out, a.max_slice, extra)
+    harvest(cfg, a.project, a.index, a.type, a.out, a.max_slice, extra, a.accept_incomplete)
 
 
 if __name__ == "__main__":

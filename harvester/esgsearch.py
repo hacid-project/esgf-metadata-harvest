@@ -5,7 +5,10 @@ Behaviour of the services, observed on 2026-12-04 (see README.md):
 - old API (NCI, LiU): `fields=` restricts the fields (`fl=` is rejected); multi-valued filters as comma lists;
   `sort` is rejected, so paging relies on the (stable) default order and every slice is checked by count;
 - ORNL bridge: rejects both `fields` and `fl`; ignores `replica`; a repeated parameter keeps only its last value,
-  so multi-valued filters must be comma lists (as here).
+  so multi-valued filters must be comma lists (as here); `offset` must be <= 9999; rate limited (HTTP 429);
+- NCI, now and then on heavy pages: an answer from a search that was not distributed (no `shards` among the echoed
+  parameters, `numFound` 0, no records). Answers without `shards` are therefore rejected and retried, and every page
+  must report the count of its slice.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ class Index:
     timeout: int = 600
     retries: int = 7
     min_interval: float = 0.0  # seconds between the starts of two requests (rate limit)
+    require_shards: bool = True  # reject answers of a search that was not distributed
     session: requests.Session = field(default_factory=requests.Session, repr=False)
 
     def __post_init__(self):
@@ -79,9 +83,12 @@ class Index:
                 r = self.session.get(url, timeout=self.timeout)
                 if r.status_code == 200:
                     data = r.json()
-                    if "response" in data:
+                    if "response" not in data:
+                        last = f"no response in JSON: {str(data)[:200]}"
+                    elif self.require_shards and not data.get("responseHeader", {}).get("params", {}).get("shards"):
+                        last = f"search not distributed (no shards), numFound {data['response'].get('numFound')}"
+                    else:
                         return data
-                    last = f"no response in JSON: {str(data)[:200]}"
                 else:
                     last = f"HTTP {r.status_code}: {r.text[:200]}"
                     if r.status_code in (400, 404, 422):
@@ -143,15 +150,27 @@ def plan_slices(index: Index, query: dict, split_facets: list[str], max_slice: i
     return [(query, n)]
 
 
-def fetch_slice(index: Index, query: dict, fields: list[str] | None = None, project=None):
+def get_page(index: Index, query: dict, offset: int, fields, expected: int, tries: int = 5) -> dict:
+    """A page whose `numFound` is the count of the slice and which is not empty (retried otherwise)."""
+    for t in range(1, tries + 1):
+        d = index.page(query, offset, index.max_limit, fields)
+        if d["response"]["numFound"] == expected and d["response"]["docs"]:
+            return d
+        log.warning("%s: page at %d of %s: numFound %d (expected %d), %d records; retry %d/%d", index.name, offset,
+                    query, d["response"]["numFound"], expected, len(d["response"]["docs"]), t, tries)
+        time.sleep(10 * t)
+    return d
+
+
+def fetch_slice(index: Index, query: dict, fields: list[str] | None = None, project=None, attempts: int = 3):
     """All the records of a slice, deduplicated by `id`, with a report. The count is taken before and after
-    paging; the slice is retried once if the records got do not match it."""
-    for attempt in (1, 2):
+    paging; the slice is retried if the records got do not match it."""
+    for attempt in range(1, attempts + 1):
         n0 = index.count(query)
         docs, seen, dup, pages = [], set(), 0, 0
         offset = 0
         while offset < n0:
-            d = index.page(query, offset, index.max_limit, fields)
+            d = get_page(index, query, offset, fields, n0)
             pages += 1
             batch = d["response"]["docs"]
             if not batch:

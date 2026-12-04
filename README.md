@@ -87,7 +87,11 @@ common form; the raw records are kept as well.
 Hence: filters are always sent as comma lists; each query is split by facets into slices small enough to page with
 low offsets (≤ 50,000 records at NCI, ≤ 10,000 at the bridge), a facet being used only if its counts add up to the
 total; each slice is counted before and after paging and retried if the records got do not match; requests to the
-bridge are spaced (2 s) and retried with a long backoff on 429.
+bridge are spaced (2 s) and retried with a long backoff on 429. Now and then, on heavy pages, NCI answers from a
+search that was not distributed (no `shards` among the echoed parameters, `numFound` 0, no records: 27 of 422 slices
+of the CORDEX files in the test of 2026-12-04); such answers are rejected and retried, every page must report the
+count of its slice, and a harvest with slices still incomplete stops with an error (a rerun retries them;
+`--accept-incomplete` keeps them, listed in `summary.json`).
 
 ## Layout
 
