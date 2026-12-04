@@ -194,6 +194,19 @@ originals; 4,262 first seen, among which the latest versions, listed only as rep
 snapshot); CORDEX-CMIP5 152,781 (1,175 of the snapshot no longer listed; 7,288 first seen). Probes: CMIP5, 9 of 15
 data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
 
+## Code on Zenodo
+
+The code is archived on Zenodo through Zenodo's GitHub integration (M. Ceriani, 2026-12-04), as the workflow of the
+CCKG is: each GitHub release of this repository becomes a version of a software record, with the metadata of
+`CITATION.cff` (there is no `.zenodo.json` at the root, which would take precedence; `config/zenodo.json` is the
+metadata of the *data* record, used by `harvester/zenodo.py`). At each release of the code: set `version` and
+`date-released` in `CITATION.cff` before tagging, then add `doi` (the version DOI) after. The data record points to
+the code with `isCompiledBy`: the repository URL now; once the code has a DOI, the DOI of the version that built the
+release (in `config/zenodo.json`).
+
+Order for the first releases: code release (tag, e.g. `v1.0.0`, from the default branch; Zenodo mints its DOI), then
+`isCompiledBy` set to that DOI, then the harvest from scratch with that version, then the data release.
+
 ## Decisions
 
 - **Zenodo**: a new record for this resource (M. Ceriani, 2026-12-04); the two CCKG snapshots are included as its
@@ -208,7 +221,8 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
    experiments of the KG (historical and scenarios). The dataset level is cheap either way; the file manifest is not
    (tens of millions of files for CMIP6).
 2. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
-3. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`.
+3. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`; GitHub releases (and so
+   the Zenodo archive of the code) need it merged into a default branch (e.g. `main`) first.
 4. **Creators of the Zenodo record** (`config/zenodo.json`, proposed 2026-12-04): creators are those who harvested
    and compiled the records (M. Ceriani; add others, and the funding, HACID, if wanted). The sources are credited
    as contributors of type Distributor (NCI, ORNL, CEDA: the operators of the index nodes harvested), in the

@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it with these metadata. To cite the
+  harvested records, cite their own record on Zenodo, given in the README.
+type: software
+title: "ESGF metadata harvest"
+abstract: >-
+  Harvester (Python, Snakemake) of the dataset and file records published by
+  the search services of the Earth System Grid Federation (ESGF) for CMIP5 and
+  CORDEX-CMIP5: the old ESGF search API and the search bridge of the US index,
+  with queries split by facets and checked by count, the import of earlier
+  snapshots, availability probes of the data nodes, a ledger of every dataset
+  version seen across harvests, and the assembly and upload of a release to
+  Zenodo. It provides the ESGF input of the Climate Change Knowledge Graph
+  (CCKG).
+authors:
+  - given-names: Miguel
+    family-names: Ceriani
+    affiliation: >-
+      Institute of Cognitive Sciences and Technologies, National Research
+      Council of Italy (CNR-ISTC)
+    orcid: https://orcid.org/0000-0002-5074-2112
+license: MIT
+repository-code: https://github.com/miguel76/esgf-metadata-harvest
+keywords:
+  - ESGF
+  - CMIP5
+  - CORDEX
+  - metadata harvesting
+  - climate projections
+  - Snakemake
+  - Climate Change Knowledge Graph
