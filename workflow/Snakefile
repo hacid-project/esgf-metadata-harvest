@@ -2,14 +2,19 @@
 #
 #   snakemake -s workflow/Snakefile --config date=2026-12-04 --cores 4
 #
-# Targets: `all` (snapshots, harvests of `date`, probes, ledgers), `datasets`, `files`, `snapshots`, `ledgers`.
-# Harvests are resumable: a rerun skips the slices already written (harvests/<date>/.../parts/).
+# Targets: `all` (snapshots, harvests of `date`, probes, ledgers), `datasets`, `files`, `snapshots`, `ledgers`,
+# `release`. Harvests are resumable: a rerun skips the slices already written (harvests/<date>/.../parts/).
+# For a release after the first, restore the previous one first (python -m harvester.restore --record <id>): the
+# file harvests are then incremental and the ledgers cover all the harvests.
 
 import datetime
 
 configfile: "config/config.yaml"
 
 DATE = str(config.get("date") or datetime.date.today().isoformat())
+# Release version: the date of the last harvest, or <date>.N for a re-release of that date (e.g. a fix of the
+# ledgers, with no new harvest): --config date=2026-12-04 release=2026-12-04.1
+RELEASE = str(config.get("release") or DATE)
 PROJECTS = list(config["projects"])
 SNAPSHOTS = {s["project"]: s for s in config["snapshots"]}
 
@@ -98,5 +103,5 @@ rule ledger:
 # The files to deposit on Zenodo (flat, with README.md and md5sums.txt); upload with harvester.zenodo (draft only).
 rule release:
     input: rules.all.input
-    output: directory(f"release/{DATE}")
-    shell: "python -m harvester.release --version {DATE} --out {output}"
+    output: directory(f"release/{RELEASE}")
+    shell: "python -m harvester.release --version {RELEASE} --out {output}"

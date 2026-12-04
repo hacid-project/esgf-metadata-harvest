@@ -18,6 +18,8 @@ import json
 import logging
 import os
 
+from . import FORMAT
+
 log = logging.getLogger("ledger")
 
 # Fields that describe a listing (where, when, by whom), not the dataset version: kept per observation.
@@ -72,7 +74,7 @@ def build(root: str, project: str, out: str, with_files: bool = True) -> dict:
                 iid = r["instance_id"]
                 e = led.get(iid)
                 if e is None:
-                    e = led[iid] = {"instance_id": iid, "master_id": r.get("master_id"),
+                    e = led[iid] = {"format": FORMAT, "instance_id": iid, "master_id": r.get("master_id"),
                                     "version": str(r.get("version")), "project": project,
                                     "metadata": None, "_meta_rank": None, "observations": []}
                 replica = as_bool(r.get("replica"))
@@ -128,7 +130,7 @@ def build(root: str, project: str, out: str, with_files: bool = True) -> dict:
             stats[f"first_seen {e['first_seen']}"] += 1
             stats[f"last_seen {e['last_seen']}"] += 1
     os.replace(out + ".tmp", out)
-    summary = {"project": project, "harvests": [{"date": d, "index": i, "records": s.get("records"),
+    summary = {"format": FORMAT, "project": project, "harvests": [{"date": d, "index": i, "records": s.get("records"),
                                                  "snapshot": bool(s.get("snapshot"))} for d, i, _, s in hs],
                "last_harvest": last_date, **dict(sorted(stats.items()))}
     json.dump(summary, open(out.replace(".jsonl.gz", "") + ".summary.json", "w"), indent=1)

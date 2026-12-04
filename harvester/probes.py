@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 import yaml
 
+from . import FORMAT
 from .harvest import make_index
 
 log = logging.getLogger("probes")
@@ -107,7 +108,7 @@ def run(cfg: dict, project: str, date: str, root: str, out: str) -> dict:
             return "serving"
         return "partly_serving" if s["serving"] else "not_serving"
 
-    summary = {"project": project, "harvest": date, "per_data_node": per_node,
+    summary = {"format": FORMAT, "project": project, "harvest": date, "per_data_node": per_node,
                "classes": "serving: at least 80% of the probes got 200/206; partly: some; not: none",
                "data_nodes": nodesum,
                **{f"{c}_nodes": sorted(n for n, s in nodesum.items() if cls(s) == c)

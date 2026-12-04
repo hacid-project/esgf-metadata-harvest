@@ -1,4 +1,4 @@
-# ESGF metadata harvest: CMIP5 and CORDEX-CMIP5 (release {{version}})
+# ESGF metadata harvest: CMIP5 and CORDEX-CMIP5 (release {{version}}, format {{format}})
 
 Dataset and file records of CMIP5 and CORDEX-CMIP5 (historical and RCP experiments) as published by the search
 services of the Earth System Grid Federation (ESGF), harvested at the dates below, with a ledger of every dataset
@@ -33,8 +33,9 @@ All JSON Lines files are gzip-compressed, one JSON object per line, UTF-8.
   `version`, `size`, `checksum`, `checksum_type`, `tracking_id`, `url` (`<url>|<mime type>|<service>`: HTTPServer,
   OPENDAP, GridFTP, Globus), `data_node`, `index_node`, `replica`, `latest`, `retracted`, `timestamp`,
   `_timestamp`, `variable`.
-- `harvest_..._*.summary.json`: the query, the slices it was split into (each with its count before and after
-  paging, the records got, and its timing), and the incomplete slices if any.
+- `harvest_..._*.summary.json`: the query, the mode of a file harvest (`full` or `incremental`, see Versions), the
+  slices it was split into (each with its count before and after paging, the records got, the page size and its
+  timing), and the incomplete slices if any.
 - `probes_<date>_<project>.jsonl` and `.summary.json`: for each data node, ten dataset versions drawn at random (seed:
   project and date), one file of each looked up through its index, and the answer to a ranged GET of one byte of its
   HTTPServer URL (status, redirection, error).
@@ -62,6 +63,26 @@ All JSON Lines files are gzip-compressed, one JSON object per line, UTF-8.
 | Project | Dataset versions | Listed at the last harvest | No longer listed | Not latest | Retracted | With file records | Last harvest |
 |:--|--:|--:|--:|--:|--:|--:|:--|
 {{ledgers}}
+
+## Versions
+
+Each release is a version of the same Zenodo record, named after the date of its last harvest (`YYYY-MM-DD`; a
+re-release of the same date, e.g. a fix with no new harvest, is `YYYY-MM-DD.N`). A release contains every harvest so
+far: the files of the earlier harvests are carried over unchanged (their names give their date), each release adds
+the harvests of its date, and the ledgers (`ledger_*`) are rebuilt from all of them. To use a fixed state of the
+records, cite or pin the DOI of a version; the DOI of the record resolves to the latest version.
+
+File records are harvested once per dataset copy (`dataset_id`): the first file harvest of a project is complete,
+the later ones (`"mode": "incremental"` in their summary) only have the files of the dataset copies not in any
+earlier file harvest (a dataset version is immutable in ESGF). The file manifest of a project is the union of its file
+harvests.
+
+## Format
+
+The `format` number is in every summary and every ledger record. It is raised when a field is removed or changes
+meaning, or the files change name or layout; adding a field does not raise it.
+
+- **1** (2026-12-04): first format.
 
 ## Notes
 

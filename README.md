@@ -9,7 +9,7 @@ where and when. Each release is archived on Zenodo; a release is the input of th
 federation and of the US index), the import of the CCKG snapshots, the availability probes and the ledger are
 implemented, with a Snakemake workflow, the assembly of a release and its upload to a Zenodo draft (see Running).
 A test harvest was run on 2026-12-04 (figures below; not published: the first release is to be harvested from
-scratch by M. Ceriani). Not yet: the CEDA STAC adapter (CMIP6, CORDEX-CMIP6), incremental file harvests. The analysis that motivates it (state of the
+scratch by M. Ceriani). Not yet: the CEDA STAC adapter (CMIP6, CORDEX-CMIP6). The analysis that motivates it (state of the
 ESGF indices on 2026-12-04, what is left of the CCKG snapshots) is in the paper repository,
 `notes/esgf-sources/README.md`.
 
@@ -36,8 +36,9 @@ metadata and its list of files do not change; what changes over time is whether 
 data nodes, originals and replicas), whether it is still the latest version, whether it was retracted, and whether
 its files can still be downloaded. Hence:
 
-- the **file list** of a dataset version is harvested once, the first time the version is seen, and kept: the file
-  manifest grows incrementally and is never lost when the version leaves the indices;
+- the **file list** of a dataset version is harvested once per copy (data node), the first time the copy is seen,
+  and kept: the file manifest grows incrementally and is never lost when the version leaves the indices (a new copy
+  adds the URLs of its data node);
 - each harvest records the **listing state** of all the versions it finds (cheap: one record per dataset);
 - the **ledger** gives, per dataset version, its metadata, `first_seen`, `last_seen`, the harvests and indices that
   listed it, its copies (data nodes, original or replica, with first and last seen), `latest` and `retracted` as
@@ -98,10 +99,12 @@ count of its slice, and a harvest with slices still incomplete stops with an err
 - `config/config.yaml`: the indices (URL, capabilities, slice size, workers), the projects (query, indices, facets
   to split by, whether to harvest files), the fields kept for file records, the CCKG snapshots, the probes.
 - `harvester/`: `esgsearch.py` (client and slicing), `harvest.py` (one project, one index, datasets or files),
-  `snapshots.py` (import of a CCKG snapshot), `probes.py`, `ledger.py`. Each is a command (`python -m harvester.X
-  --help`).
+  `snapshots.py` (import of a CCKG snapshot), `probes.py`, `ledger.py`, `release.py` (and `release_readme.md`,
+  the README of the record), `zenodo.py` (upload to a draft), `restore.py` (the harvests of a published release
+  back into `harvests/` and `probes/`). Each is a command (`python -m harvester.X --help`). `harvester/__init__.py`
+  holds the format number and the pattern of release versions.
 - `workflow/Snakefile`: `snakemake -s workflow/Snakefile --config date=YYYY-MM-DD --cores 4` (targets `all`,
-  `datasets`, `files`, `snapshots`, `ledgers`). Needs Python ≥ 3.10 with `requests`, `pyyaml`, `snakemake`.
+  `datasets`, `files`, `snapshots`, `ledgers`, `release`). Needs Python ≥ 3.10 with `requests`, `pyyaml`, `snakemake`.
 - `harvests/<date>/<project>/<index>/{datasets,files}/` (not in git, to be published on Zenodo):
   `records.jsonl.gz` (the records as the index returned them; file records restricted to `file_fields`),
   `summary.json` (query, slices with their counts, timings and completeness), `plan.json` and `parts/` (the slices,
@@ -114,12 +117,33 @@ count of its slice, and a harvest with slices still incomplete stops with an err
   `copies` (per data node: original or replica, first and last seen, indices), `files_in_manifest`,
   `file_data_nodes`, and all the `observations` (harvest, index, data node, replica, latest, retracted, size, number
   of files).
-- `release/<date>/` (made by `harvester/release.py`): the files to deposit, flat, named after their harvest
+- `release/<version>/` (made by `harvester/release.py`): the files to deposit, flat, named after their harvest
   (`harvest_<date>_<project>_<index>_{datasets,files}.{jsonl.gz,summary.json}`, `probes_<date>_<project>.*`,
   `ledger_<project>.*`), a `README.md` for the record (from `harvester/release_readme.md`, with the tables of the
   harvests, probes and ledgers), `md5sums.txt`, and `FILES` (the list to upload). A later release, as a new version of
   the Zenodo record, keeps the files of the earlier harvests unchanged, adds those of its own and replaces the
   ledgers.
+
+## Versions of the data
+
+- **Release version**: the date of the last harvest it contains, `YYYY-MM-DD`; a re-release of the same date (a
+  fix with no new harvest, e.g. of the ledgers) is `YYYY-MM-DD.N` (`--config release=2026-12-04.1`). The release
+  step refuses another version.
+- **One Zenodo record, one version per release.** A release contains every harvest so far: the harvest and probe
+  files carry their date in their name and are carried over unchanged (Zenodo stores them once), each release adds
+  those of its date, and the ledgers, rebuilt from all the harvests, replace the previous ones. The KG pins the DOI
+  of a version; the DOI of the record resolves to the latest one.
+- **File records once per dataset copy.** The first file harvest of a project is complete (`full`, slices by
+  facets); a later one (`incremental`, chosen automatically when earlier file harvests are present under
+  `harvests/`) only queries the dataset copies (`dataset_id`) of its dataset harvest that are in no earlier file
+  harvest, as comma lists of `dataset_id` (batches of at most about 6,000 characters of ids, NCI refusing URLs of
+  about 9,000, and at most a slice of files). Tested on 2026-12-04: with the BCC datasets removed from an earlier
+  CMIP5 file harvest, the incremental harvest queried 567 dataset copies (BCC and those with no file records) in 9
+  batches and got back exactly the 27,074 BCC file records. A later release adds the dataset records (about 20 MB)
+  and only the files of new dataset copies.
+- **Format**: a number (`FORMAT` in `harvester/__init__.py`, now 1) in every summary and every ledger record,
+  raised when a field is removed or changes meaning or the files change name or layout (not when a field is added);
+  its changes are listed in the README of the record (`harvester/release_readme.md`, section Format).
 
 ## Running
 
@@ -128,6 +152,13 @@ Requirements: Python ≥ 3.10 and `pip install -r requirements.txt`; network acc
 
 ```bash
 snakemake -s workflow/Snakefile --config date=$(date -I) --cores 4 release
+```
+
+For a release after the first, on a machine without the earlier harvests, restore the previous release first (the
+record id of its version on Zenodo), so that the file harvests are incremental and the ledgers cover all harvests:
+
+```bash
+python -m harvester.restore --record <record id of the previous version>
 ```
 
 This imports the two CCKG snapshots from Zenodo, harvests the datasets and then the files of each project from each
@@ -142,10 +173,10 @@ Upload (a draft only; the script never publishes):
 
 ```bash
 export ZENODO_TOKEN=...   # personal token with the deposit:write scope
-python -m harvester.zenodo --release release/<date> --version <date>
+python -m harvester.zenodo --release release/<version> --version <version>
 ```
 
-then review the draft (metadata from `config/zenodo.json`, `version` = the date) and publish it in the web
+then review the draft (metadata from `config/zenodo.json`, `version` = the release version) and publish it in the web
 interface. Later releases: `--new-version-of <record id>`; an interrupted upload: `--draft <deposition id>` (files
 already uploaded with the same checksum are skipped). `--sandbox` uses sandbox.zenodo.org (with a token of the
 sandbox). The uploader follows Zenodo's deposit API but was not tested against it (the sandbox credentials available

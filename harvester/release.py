@@ -14,7 +14,10 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
+
+from . import FORMAT, RELEASE_VERSION
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -41,6 +44,12 @@ def fmt(n):
 
 
 def build(version: str, out: str, harvests="harvests", probes="probes", ledger="ledger") -> list[str]:
+    if not RELEASE_VERSION.match(version):
+        raise SystemExit(f"release version {version!r}: expected YYYY-MM-DD (date of the last harvest), or "
+                         "YYYY-MM-DD.N for a re-release of the same date")
+    last = max(d for d in os.listdir(harvests) if re.match(r"^\d{4}-\d{2}-\d{2}$", d))
+    if version.split(".")[0] != last:
+        raise SystemExit(f"release version {version}: the last harvest is of {last}")
     os.makedirs(out, exist_ok=True)
     files, rows = [], []
     for s in sorted(glob.glob(os.path.join(harvests, "*", "*", "*", "*", "summary.json"))):
@@ -77,7 +86,7 @@ def build(version: str, out: str, harvests="harvests", probes="probes", ledger="
     t_h = "\n".join(f"| {d} | {p} | {i} | {k} | {fmt(n)} | {sn} | {inc} |" for d, p, i, k, n, sn, inc in rows)
     t_p = "\n".join(f"| {d} | {p} | {n} | {s} | {ps} | {ns} |" for d, p, n, s, ps, ns in probe_rows)
     t_l = "\n".join("| " + " | ".join(fmt(x) for x in r) + " |" for r in ledger_rows)
-    readme = (template.replace("{{version}}", version).replace("{{harvests}}", t_h)
+    readme = (template.replace("{{version}}", version).replace("{{format}}", str(FORMAT)).replace("{{harvests}}", t_h)
               .replace("{{probes}}", t_p).replace("{{ledgers}}", t_l))
     open(os.path.join(out, "README.md"), "w").write(readme)
     files.insert(0, "README.md")
@@ -96,7 +105,8 @@ def build(version: str, out: str, harvests="harvests", probes="probes", ledger="
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", required=True, help="release version, e.g. the date of its last harvest")
+    ap.add_argument("--version", required=True,
+                    help="YYYY-MM-DD, the date of the last harvest; YYYY-MM-DD.N for a re-release of that date")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     for f in build(a.version, a.out):

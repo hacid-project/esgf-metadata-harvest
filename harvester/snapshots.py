@@ -20,6 +20,8 @@ import tarfile
 import requests
 import yaml
 
+from . import FORMAT
+
 log = logging.getLogger("snapshots")
 
 
@@ -78,7 +80,7 @@ def import_snapshot(snap: dict, out: str, cache: str) -> dict:
                 w.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n")
     os.replace(os.path.join(out, "records.jsonl.gz.tmp"), os.path.join(out, "records.jsonl.gz"))
     summary = {
-        "project": snap["project"], "index": snap["index"], "index_url": snap["index_url"], "type": "Dataset",
+        "format": FORMAT, "project": snap["project"], "index": snap["index"], "index_url": snap["index_url"], "type": "Dataset",
         "query": snap["query"], "snapshot": True, "date": snap["date"],
         "source": f"https://doi.org/10.5281/zenodo.{snap['zenodo']}", "source_file": snap["file"],
         "imported": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

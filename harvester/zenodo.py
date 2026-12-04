@@ -18,6 +18,8 @@ import os
 
 import requests
 
+from . import RELEASE_VERSION
+
 
 def md5(path):
     h = hashlib.md5()
@@ -73,6 +75,8 @@ def main(argv=None):
     ap.add_argument("--draft", metavar="DEPOSITION_ID", help="resume uploading to this existing draft")
     ap.add_argument("--sandbox", action="store_true")
     a = ap.parse_args(argv)
+    if not RELEASE_VERSION.match(a.version):
+        raise SystemExit(f"version {a.version!r}: expected YYYY-MM-DD or YYYY-MM-DD.N")
     token = os.environ.get("ZENODO_TOKEN")
     if not token:
         raise SystemExit("set ZENODO_TOKEN")

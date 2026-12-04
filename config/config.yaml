@@ -30,6 +30,7 @@ indices:
 # Records per slice, unless set per index (offsets stay below this); slices are split by the facets listed for each project and type.
 max_slice: 50000
 
+# Names of projects and indices: no underscore (they are fields of the names of the release files).
 projects:
   cmip5:
     # Same filter as the CCKG snapshot of 2024-09-18 (minus replica=false and latest=true: here every record).
