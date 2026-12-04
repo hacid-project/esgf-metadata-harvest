@@ -2,8 +2,9 @@
 
 Dataset and file records of CMIP5 and CORDEX-CMIP5 (historical and RCP experiments) as published by the search
 services of the Earth System Grid Federation (ESGF), harvested at the dates below, with a ledger of every dataset
-version seen and probes of the availability of the files. Built with `esgf-metadata-harvest` (MIT licence); used as
-the ESGF input of the Climate Change Knowledge Graph (CCKG, https://w3id.org/climate-change-kg).
+version seen and probes of the availability of the files. Built with `esgf-metadata-harvest`
+(https://github.com/miguel76/esgf-metadata-harvest, MIT licence); used as the ESGF input of the Climate Change
+Knowledge Graph (CCKG, https://w3id.org/climate-change-kg).
 
 ESGF is moving to a new generation of its infrastructure and the index nodes of the old federation are being
 switched off: these records preserve what the indices listed (the file records in particular: CMIP5 and most
@@ -70,6 +71,22 @@ All JSON Lines files are gzip-compressed, one JSON object per line, UTF-8.
   a repeated parameter, accepts no field list and caps `offset` at 9,999; queries were therefore split by facets into
   slices, each checked by count.
 - Listed is not downloadable: see the probes. A data node can also serve files no longer listed.
+
+## Sources and credit
+
+The records were published on ESGF (Cinquini et al., 2014) by its data nodes, on behalf of the modelling groups of
+CMIP5 (Taylor et al., 2012), coordinated by the Working Group on Coupled Modelling of the World Climate Research
+Programme (WCRP), and of CORDEX (Giorgi et al., 2009), WCRP's Coordinated Regional Climate Downscaling Experiment.
+They were harvested from the index nodes operated by NCI (Australia) and ORNL (the US index of ESGF), and, for the
+first harvests, by CEDA (UK), credited as distributors of the records. The creators of this dataset are those who
+harvested and compiled the records.
+
+- Cinquini, L. et al. (2014). The Earth System Grid Federation: An open infrastructure for access to distributed
+  geospatial data. Future Generation Computer Systems, 36, 400–417. https://doi.org/10.1016/j.future.2013.07.002
+- Taylor, K. E., Stouffer, R. J., & Meehl, G. A. (2012). An overview of CMIP5 and the experiment design. Bulletin of
+  the American Meteorological Society, 93(4), 485–498. https://doi.org/10.1175/BAMS-D-11-00094.1
+- Giorgi, F., Jones, C., & Asrar, G. R. (2009). Addressing climate information needs at the regional level: the
+  CORDEX framework. WMO Bulletin, 58(3), 175–183.
 
 ## Licence
 

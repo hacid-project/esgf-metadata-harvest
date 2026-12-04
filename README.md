@@ -201,6 +201,8 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
 - **Licences** (M. Ceriani, 2026-12-04): code under the MIT licence (`LICENSE`); the harvested metadata under
   CC BY 4.0, as the CCKG.
 
+- **Code**: the repository is made public by M. Ceriani (2026-12-04); the Zenodo record links it (`isCompiledBy`).
+
 ## Open decisions
 
 1. **Scope of CMIP6 and CORDEX-CMIP6 in the harvest** (and, separately, in the KG): all of the projects or the
@@ -208,8 +210,9 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
    (tens of millions of files for CMIP6).
 2. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
 3. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`.
-4. **Access to the code**: the repository is private, while the Zenodo record and its README name it as the code
-   that built the data (make it public, or deposit the code with the release, e.g. through Zenodo's GitHub
-   integration).
-5. **Creators of the Zenodo record** (`config/zenodo.json`): M. Ceriani only, as a draft; the CCKG snapshot records
-   name CEDA as creator. Funding (HACID) not filled in.
+4. **Creators of the Zenodo record** (`config/zenodo.json`, proposed 2026-12-04): creators are those who harvested
+   and compiled the records (M. Ceriani; add others, and the funding, HACID, if wanted). The sources are credited
+   as contributors of type Distributor (NCI, ORNL, CEDA: the operators of the index nodes harvested), in the
+   description and the record's README (ESGF data nodes, CMIP5 and CORDEX modelling groups, WCRP), and by references
+   (ESGF, CMIP5, CORDEX). The CCKG snapshot records name CEDA as creator: their metadata could be edited the same way
+   (a metadata edit of a published Zenodo record needs no new version).
