@@ -26,7 +26,7 @@ import requests
 log = logging.getLogger(__name__)
 
 FORMAT = "application/solr+json"
-USER_AGENT = "esgf-metadata-harvest/0.1 (+https://github.com/miguel76/esgf-metadata-harvest)"
+USER_AGENT = "esgf-metadata-harvest/0.1 (+https://github.com/hacid-project/esgf-metadata-harvest)"
 
 
 class SearchError(RuntimeError):

@@ -21,7 +21,7 @@ authors:
       Council of Italy (CNR-ISTC)
     orcid: https://orcid.org/0000-0002-5074-2112
 license: MIT
-repository-code: https://github.com/miguel76/esgf-metadata-harvest
+repository-code: https://github.com/hacid-project/esgf-metadata-harvest
 keywords:
   - ESGF
   - CMIP5

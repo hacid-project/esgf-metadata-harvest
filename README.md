@@ -249,7 +249,7 @@ Order for the first releases: code release (tag, e.g. `v1.0.0`, from the default
   first harvests. The first release is harvested from scratch and published by M. Ceriani (2026-12-04).
 - **Licences** (M. Ceriani, 2026-12-04): code under the MIT licence (`LICENSE`); the harvested metadata under
   CC BY 4.0, as the CCKG.
-- **Code**: the repository is made public by M. Ceriani (2026-12-04); the Zenodo record links it (`isCompiledBy`).
+- **Code**: the repository is moved to `hacid-project/esgf-metadata-harvest` and made public by M. Ceriani (2026-12-04); the Zenodo record links it (`isCompiledBy`).
 
 ## Open decisions
 
@@ -257,8 +257,9 @@ Order for the first releases: code release (tag, e.g. `v1.0.0`, from the default
    experiments of the KG (historical and scenarios). The dataset level is cheap either way; the file manifest is not
    (tens of millions of files for CMIP6).
 2. **Schedule**: manual, or periodic (e.g. monthly with GitHub Actions; a full file harvest is longer than a job).
-3. **Default branch** of this repository: the first push is on `claude/relaxed-keller-mlj93j`; GitHub releases (and so
-   the Zenodo archive of the code) need it merged into a default branch (e.g. `main`) first.
+3. **Default branch** of this repository (moved to `hacid-project` by M. Ceriani, 2026-12-04): still
+   `claude/relaxed-keller-mlj93j`; a `main` branch is to be created from it and made the default before the first
+   GitHub release (and so the Zenodo archive of the code).
 4. **Creators of the Zenodo record** (`config/zenodo.json`, proposed 2026-12-04): creators are those who harvested
    and compiled the records (M. Ceriani; add others, and the funding, HACID, if wanted). The sources are credited
    as contributors of type Distributor (NCI, ORNL, CEDA: the operators of the index nodes harvested), in the

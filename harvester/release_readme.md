@@ -3,7 +3,7 @@
 Dataset and file records of CMIP5 and CORDEX-CMIP5 (historical and RCP experiments) as published by the search
 services of the Earth System Grid Federation (ESGF), harvested at the dates below, with a ledger of every dataset
 version seen and probes of the availability of the files. Built with `esgf-metadata-harvest`
-(https://github.com/miguel76/esgf-metadata-harvest, MIT licence); used as the ESGF input of the Climate Change
+(https://github.com/hacid-project/esgf-metadata-harvest, MIT licence); used as the ESGF input of the Climate Change
 Knowledge Graph (CCKG, https://w3id.org/climate-change-kg).
 
 ESGF is moving to a new generation of its infrastructure and the index nodes of the old federation are being

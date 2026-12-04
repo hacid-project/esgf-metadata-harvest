@@ -47,7 +47,7 @@
       "resource_type": "dataset"
     },
     {
-      "identifier": "https://github.com/miguel76/esgf-metadata-harvest",
+      "identifier": "https://github.com/hacid-project/esgf-metadata-harvest",
       "relation": "isCompiledBy",
       "resource_type": "software"
     },
