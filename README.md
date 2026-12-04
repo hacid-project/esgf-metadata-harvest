@@ -200,7 +200,6 @@ data nodes serving (8 or more of 10 files), CORDEX-CMIP5, 6 of 14.
   first harvests. The first release is harvested from scratch and published by M. Ceriani (2026-12-04).
 - **Licences** (M. Ceriani, 2026-12-04): code under the MIT licence (`LICENSE`); the harvested metadata under
   CC BY 4.0, as the CCKG.
-
 - **Code**: the repository is made public by M. Ceriani (2026-12-04); the Zenodo record links it (`isCompiledBy`).
 
 ## Open decisions

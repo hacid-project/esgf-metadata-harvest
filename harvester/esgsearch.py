@@ -33,6 +33,10 @@ class SearchError(RuntimeError):
     pass
 
 
+class NotDistributed(SearchError):
+    """An answer of a search that was not distributed over the shards (seen at NCI on heavy pages)."""
+
+
 @dataclass
 class Index:
     name: str
@@ -87,6 +91,8 @@ class Index:
                         last = f"no response in JSON: {str(data)[:200]}"
                     elif self.require_shards and not data.get("responseHeader", {}).get("params", {}).get("shards"):
                         last = f"search not distributed (no shards), numFound {data['response'].get('numFound')}"
+                        if attempt >= 2 and params.get("limit", 0):
+                            raise NotDistributed(f"{url}: {last}")  # the caller asks for a smaller page
                     else:
                         return data
                 else:
@@ -150,16 +156,28 @@ def plan_slices(index: Index, query: dict, split_facets: list[str], max_slice: i
     return [(query, n)]
 
 
-def get_page(index: Index, query: dict, offset: int, fields, expected: int, tries: int = 5) -> dict:
-    """A page whose `numFound` is the count of the slice and which is not empty (retried otherwise)."""
+MIN_LIMIT = 500
+
+
+def get_page(index: Index, query: dict, offset: int, fields, expected: int, limit: int,
+             tries: int = 5) -> tuple[dict, int]:
+    """A page whose `numFound` is the count of the slice and which is not empty (retried otherwise), and the page
+    size used: halved, down to MIN_LIMIT, while the index answers without distributing the search."""
     for t in range(1, tries + 1):
-        d = index.page(query, offset, index.max_limit, fields)
+        try:
+            d = index.page(query, offset, limit, fields)
+        except NotDistributed:
+            if limit <= MIN_LIMIT:
+                raise
+            limit = max(MIN_LIMIT, limit // 2)
+            log.warning("%s: page at %d of %s not distributed; page size now %d", index.name, offset, query, limit)
+            continue
         if d["response"]["numFound"] == expected and d["response"]["docs"]:
-            return d
+            return d, limit
         log.warning("%s: page at %d of %s: numFound %d (expected %d), %d records; retry %d/%d", index.name, offset,
                     query, d["response"]["numFound"], expected, len(d["response"]["docs"]), t, tries)
         time.sleep(10 * t)
-    return d
+    return d, limit
 
 
 def fetch_slice(index: Index, query: dict, fields: list[str] | None = None, project=None, attempts: int = 3):
@@ -168,9 +186,9 @@ def fetch_slice(index: Index, query: dict, fields: list[str] | None = None, proj
     for attempt in range(1, attempts + 1):
         n0 = index.count(query)
         docs, seen, dup, pages = [], set(), 0, 0
-        offset = 0
+        offset, limit = 0, index.max_limit
         while offset < n0:
-            d = get_page(index, query, offset, fields, n0)
+            d, limit = get_page(index, query, offset, fields, n0, limit)
             pages += 1
             batch = d["response"]["docs"]
             if not batch:
@@ -186,7 +204,7 @@ def fetch_slice(index: Index, query: dict, fields: list[str] | None = None, proj
             offset += len(batch)
         n1 = index.count(query)
         ok = len(docs) == n0 == n1
-        report = {"query": query, "count_before": n0, "count_after": n1, "records": len(docs),
+        report = {"query": query, "count_before": n0, "count_after": n1, "records": len(docs), "page_size": limit,
                   "duplicates": dup, "pages": pages, "complete": ok, "attempts": attempt}
         if ok:
             break
